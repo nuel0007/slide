@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slide Puzzle Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #e94560;
+            font-size: 1.8rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .records-btn {
+            background: linear-gradient(145deg, #ffd700, #ffaa00);
+            color: #1a1a2e;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+
+        .records-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(255, 215, 0, 0.4);
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+
+        .stat-box {
+            background: rgba(233, 69, 96, 0.2);
+            border: 2px solid #e94560;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            flex: 1;
+        }
+
+        .stat-label {
+            color: #aaa;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            color: #fff;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .timer.warning {
+            color: #ffcc00;
+        }
+
+        .timer.danger {
+            color: #ff4444;
+            animation: pulse 0.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .player-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .player-input input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e94560;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .player-input input:focus {
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 0 10px rgba(233, 69, 96, 0.5);
+        }
+
+        .player-input input::placeholder {
+            color: #888;
+        }
+
+        .puzzle-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+            aspect-ratio: 1;
+        }
+
+        .tile {
+            aspect-ratio: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem;
+            font-weight: bold;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+
+        .tile.number {
+            background: linear-gradient(145deg, #e94560, #c73e54);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(233, 69, 96, 0.4);
+        }
+
+        .tile.number:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(233, 69, 96, 0.6);
+        }
+
+        .tile.number:active {
+            transform: scale(0.95);
+        }
+
+        .tile.empty {
+            background: rgba(255, 255, 255, 0.05);
+            cursor: default;
+        }
+
+        .tile.movable {
+            animation: glow 1s infinite alternate;
+        }
+
+        @keyframes glow {
+            from { box-shadow: 0 4px 15px rgba(233, 69, 96, 0.4); }
+            to { box-shadow: 0 4px 25px rgba(233, 69, 96, 0.8); }
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(145deg, #e94560, #c73e54);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(233, 69, 96, 0.5);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 2px solid #e94560;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(233, 69, 96, 0.2);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .quick-stats {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .quick-stats h3 {
+            color: #e94560;
+            margin-bottom: 15px;
+            font-size: 1rem;
+        }
+
+        .quick-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .quick-stat {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .quick-stat-value {
+            color: #ffd700;
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+
+        .quick-stat-label {
+            color: #888;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            border: 2px solid #e94560;
+            animation: modalPop 0.3s ease;
+        }
+
+        @keyframes modalPop {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .modal-content h2 {
+            color: #e94560;
+            font-size: 2rem;
+            margin-bottom: 20px;
+        }
+
+        .modal-content p {
+            color: #fff;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .modal-content .result-highlight {
+            font-size: 1.5rem;
+            color: #e94560;
+            font-weight: bold;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+        }
+
+        .btn-gold {
+            background: linear-gradient(145deg, #ffd700, #ffaa00);
+            color: #1a1a2e;
+        }
+
+        .btn-gold:hover {
+            box-shadow: 0 5px 20px rgba(255, 215, 0, 0.5);
+        }
+
+        @media (max-width: 480px) {
+            .game-container {
+                padding: 15px;
+            }
+
+            .header {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .tile {
+                font-size: 1.5rem;
+            }
+
+            .stat-value {
+                font-size: 1.2rem;
+            }
+
+            .quick-stats-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>🧩 Slide Puzzle</h1>
+            <a href="records.html" class="records-btn">
+                🏆 Records
+            </a>
+        </div>
+        
+        <div class="stats-bar">
+            <div class="stat-box">
+                <div class="stat-label">Time Left</div>
+                <div class="stat-value timer" id="timer">5:00</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Moves</div>
+                <div class="stat-value" id="moves">0</div>
+            </div>
+        </div>
+
+        <div class="player-input">
+            <input type="text" id="playerName" placeholder="Enter your name..." maxlength="20">
+        </div>
+
+        <div class="puzzle-board" id="puzzleBoard"></div>
+
+        <div class="buttons">
+            <button class="btn-primary" id="startBtn" onclick="startGame()">Start Game</button>
+            <button class="btn-secondary" id="shuffleBtn" onclick="shuffleBoard()" disabled>Shuffle</button>
+        </div>
+
+        <div class="quick-stats">
+            <h3>📊 Quick Stats</h3>
+            <div class="quick-stats-grid">
+                <div class="quick-stat">
+                    <div class="quick-stat-value" id="totalGames">0</div>
+                    <div class="quick-stat-label">Games Won</div>
+                </div>
+                <div class="quick-stat">
+                    <div class="quick-stat-value" id="bestTime">--:--</div>
+                    <div class="quick-stat-label">Best Time</div>
+                </div>
+                <div class="quick-stat">
+                    <div class="quick-stat-value" id="bestMoves">--</div>
+                    <div class="quick-stat-label">Fewest Moves</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Win Modal -->
+    <div class="modal" id="winModal">
+        <div class="modal-content">
+            <h2>🎉 Congratulations!</h2>
+            <p>You solved the puzzle!</p>
+            <p>Time: <span class="result-highlight" id="finalTime"></span></p>
+            <p>Moves: <span class="result-highlight" id="finalMoves"></span></p>
+            <div class="modal-buttons">
+                <button class="btn-primary" onclick="closeModal()">Play Again</button>
+                <a href="records.html" style="flex: 1;">
+                    <button class="btn-gold" style="width: 100%;">View Records</button>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lose Modal -->
+    <div class="modal" id="loseModal">
+        <div class="modal-content">
+            <h2>⏰ Time's Up!</h2>
+            <p>You ran out of time!</p>
+            <p>Moves made: <span class="result-highlight" id="lostMoves"></span></p>
+            <button class="btn-primary" onclick="closeModal()" style="width: 100%; margin-top: 20px;">Try Again</button>
+        </div>
+    </div>
+
+    <script>
+        // Game State
+        let board = [];
+        let emptyPos = 15;
+        let moves = 0;
+        let timeLeft = 300;
+        let timerInterval = null;
+        let gameActive = false;
+
+        // Database key
+        const DB_KEY = 'slidePuzzleRecords';
+
+        // Initialize
+        function init() {
+            createBoard();
+            renderBoard();
+            updateQuickStats();
+        }
+
+        function createBoard() {
+            board = [];
+            for (let i = 1; i <= 15; i++) {
+                board.push(i);
+            }
+            board.push(0);
+            emptyPos = 15;
+        }
+
+        function renderBoard() {
+            const puzzleBoard = document.getElementById('puzzleBoard');
+            puzzleBoard.innerHTML = '';
+
+            board.forEach((value, index) => {
+                const tile = document.createElement('div');
+                tile.className = `tile ${value === 0 ? 'empty' : 'number'}`;
+                
+                if (value !== 0) {
+                    tile.textContent = value;
+                    tile.onclick = () => moveTile(index);
+                    
+                    if (gameActive && isAdjacent(index, emptyPos)) {
+                        tile.classList.add('movable');
+                    }
+                }
+                
+                puzzleBoard.appendChild(tile);
+            });
+        }
+
+        function isAdjacent(pos1, pos2) {
+            const row1 = Math.floor(pos1 / 4);
+            const col1 = pos1 % 4;
+            const row2 = Math.floor(pos2 / 4);
+            const col2 = pos2 % 4;
+            return (Math.abs(row1 - row2) + Math.abs(col1 - col2)) === 1;
+        }
+
+        function moveTile(index) {
+            if (!gameActive) return;
+            if (!isAdjacent(index, emptyPos)) return;
+
+            board[emptyPos] = board[index];
+            board[index] = 0;
+            emptyPos = index;
+
+            moves++;
+            document.getElementById('moves').textContent = moves;
+            renderBoard();
+
+            if (checkWin()) {
+                endGame(true);
+            }
+        }
+
+        function checkWin() {
+            for (let i = 0; i < 15; i++) {
+                if (board[i] !== i + 1) return false;
+            }
+            return board[15] === 0;
+        }
+
+        function shuffleBoard() {
+            const shuffleMoves = 200;
+            
+            for (let i = 0; i < shuffleMoves; i++) {
+                const adjacentPositions = getAdjacentPositions(emptyPos);
+                const randomAdj = adjacentPositions[Math.floor(Math.random() * adjacentPositions.length)];
+                
+                board[emptyPos] = board[randomAdj];
+                board[randomAdj] = 0;
+                emptyPos = randomAdj;
+            }
+            renderBoard();
+        }
+
+        function getAdjacentPositions(pos) {
+            const adjacent = [];
+            const row = Math.floor(pos / 4);
+            const col = pos % 4;
+
+            if (row > 0) adjacent.push(pos - 4);
+            if (row < 3) adjacent.push(pos + 4);
+            if (col > 0) adjacent.push(pos - 1);
+            if (col < 3) adjacent.push(pos + 1);
+
+            return adjacent;
+        }
+
+        function startGame() {
+            const playerName = document.getElementById('playerName').value.trim();
+            if (!playerName) {
+                document.getElementById('playerName').style.borderColor = '#ff4444';
+                document.getElementById('playerName').placeholder = 'Please enter your name!';
+                return;
+            }
+            document.getElementById('playerName').style.borderColor = '#e94560';
+
+            createBoard();
+            shuffleBoard();
+            moves = 0;
+            timeLeft = 300;
+            gameActive = true;
+
+            document.getElementById('moves').textContent = '0';
+            document.getElementById('timer').textContent = '5:00';
+            document.getElementById('timer').className = 'stat-value timer';
+
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('shuffleBtn').disabled = false;
+            document.getElementById('playerName').disabled = true;
+
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(updateTimer, 1000);
+
+            renderBoard();
+        }
+
+        function updateTimer() {
+            timeLeft--;
+            
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            const timerEl = document.getElementById('timer');
+            
+            timerEl.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+            if (timeLeft <= 30) {
+                timerEl.className = 'stat-value timer danger';
+            } else if (timeLeft <= 60) {
+                timerEl.className = 'stat-value timer warning';
+            }
+
+            if (timeLeft <= 0) {
+                endGame(false);
+            }
+        }
+
+        function endGame(won) {
+            gameActive = false;
+            clearInterval(timerInterval);
+
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('shuffleBtn').disabled = true;
+            document.getElementById('playerName').disabled = false;
+
+            if (won) {
+                const timeTaken = 300 - timeLeft;
+                const playerName = document.getElementById('playerName').value.trim();
+                
+                saveRecord(playerName, timeTaken, moves);
+                
+                const minutes = Math.floor(timeTaken / 60);
+                const seconds = timeTaken % 60;
+                document.getElementById('finalTime').textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                document.getElementById('finalMoves').textContent = moves;
+                document.getElementById('winModal').classList.add('active');
+            } else {
+                document.getElementById('lostMoves').textContent = moves;
+                document.getElementById('loseModal').classList.add('active');
+            }
+
+            updateQuickStats();
+        }
+
+        function closeModal() {
+            document.getElementById('winModal').classList.remove('active');
+            document.getElementById('loseModal').classList.remove('active');
+            createBoard();
+            renderBoard();
+        }
+
+        // Database Functions
+        function getRecords() {
+            const data = localStorage.getItem(DB_KEY);
+            return data ? JSON.parse(data) : [];
+        }
+
+        function saveRecord(name, time, moves) {
+            const records = getRecords();
+            records.push({
+                id: Date.now(),
+                name: name,
+                time: time,
+                moves: moves,
+                date: new Date().toISOString()
+            });
+
+            records.sort((a, b) => {
+                if (a.time !== b.time) return a.time - b.time;
+                return a.moves - b.moves;
+            });
+
+            localStorage.setItem(DB_KEY, JSON.stringify(records));
+        }
+
+        function updateQuickStats() {
+            const records = getRecords();
+            
+            document.getElementById('totalGames').textContent = records.length;
+
+            if (records.length > 0) {
+                // Best time (records are already sorted by time)
+                const bestTime = records[0].time;
+                const minutes = Math.floor(bestTime / 60);
+                const seconds = bestTime % 60;
+                document.getElementById('bestTime').textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+                // Fewest moves
+                const fewestMoves = Math.min(...records.map(r => r.moves));
+                document.getElementById('bestMoves').textContent = fewestMoves;
+            } else {
+                document.getElementById('bestTime').textContent = '--:--';
+                document.getElementById('bestMoves').textContent = '--';
+            }
+        }
+
+        // Keyboard controls
+        document.addEventListener('keydown', (e) => {
+            if (!gameActive) return;
+
+            let targetPos = -1;
+            const emptyRow = Math.floor(emptyPos / 4);
+            const emptyCol = emptyPos % 4;
+
+            switch (e.key) {
+                case 'ArrowUp':
+                    if (emptyRow < 3) targetPos = emptyPos + 4;
+                    break;
+                case 'ArrowDown':
+                    if (emptyRow > 0) targetPos = emptyPos - 4;
+                    break;
+                case 'ArrowLeft':
+                    if (emptyCol < 3) targetPos = emptyPos + 1;
+                    break;
+                case 'ArrowRight':
+                    if (emptyCol > 0) targetPos = emptyPos - 1;
+                    break;
+            }
+
+            if (targetPos >= 0 && targetPos < 16) {
+                e.preventDefault();
+                moveTile(targetPos);
+            }
+        });
+
+        init();
+    </script>
+</body>
+</html>
